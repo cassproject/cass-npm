@@ -184,7 +184,7 @@
 		"@cypress/webpack-preprocessor": "^8.0.0",
 		"chai": "^6.3.0",
 		"concurrently": "^10.0.7",
-		"cypress": "16.3.0",
+		"cypress": "16.5.0",
 		"cypress-fail-fast": "^8.2.0",
 		"eslint": "^10.16.0",
 		"fake-indexeddb": "^6.2.8",
@@ -196,7 +196,7 @@
 		"wait-on": "^9.5.1",
 		"webpack": "^5.113.0"
 	},
-	"packageManager": "npm@11.3.0+sha512.96eb611483f49c55f7fa74df61b588de9e213f80a256728e6798ddc67176c7b07e4a1cfc7de8922422cbce02543714367037536955221fa451b0c4fefaf20c66",
+	"packageManager": "npm@11.21.3",
 	"allowScripts": {
 		"cypress@16.3.0": true
 	}
