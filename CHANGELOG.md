@@ -2,6 +2,18 @@
 
 Please note some upgrade steps are at the bottom of this file.
 
+## 5.0.23
+* fix: Await the new organization key during rekey
+* fix: Use crypto.getRandomValues for generated UUIDs
+* fix: Make multiget use the objects its request returned when caching is off
+* refactor: Resolve SonarQube and SonarCloud findings across the library, behind new tests that pin the existing behaviour
+* chore: Upgrade web-worker to 1.5.0 (pinned) and start Node workers as modules
+* chore: Upgrade sinon to 22, chai to 6, mocha to 12, Cypress to 16.4.0 and @cypress/webpack-preprocessor to 8
+* chore: Stop testing on Node 18, which cannot load chai 6
+* chore: Bump webpack, eslint, undici, js-yaml, qs and various other dependencies
+* test: Pass the CASS server to Cypress 16 through --expose and let Cypress bundle chai 6
+* ci: Add a weekly Update dependencies workflow and give the docs build more memory
+
 ## 5.0.22
 * chore: Skip the Cypress binary download in Node test images
 * chore: Bump eslint, fake-indexeddb and webpack
