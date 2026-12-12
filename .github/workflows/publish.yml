@@ -1,0 +1,177 @@
+# Publish cassproject to npm.
+#
+# Triggered by pushing a release tag (bare semver, e.g. 5.0.24, matching this repository's
+# existing tags). The tag must point at a commit whose package.json "version" equals the tag,
+# or the run fails before anything reaches the registry.
+#
+# Authentication is npm trusted publishing (OIDC). There is no NPM_TOKEN secret to create or
+# rotate: the short-lived credential is minted from the `id-token: write` permission below.
+# npm also generates a provenance attestation automatically, because both the repository and
+# the package are public -- do not add `--provenance`, it is implied by OIDC publishing.
+#
+# ONE-TIME SETUP, on npmjs.com > cassproject > Settings > Trusted publishers > GitHub Actions:
+#     Organization or user:  cassproject
+#     Repository:            cass-npm
+#     Workflow filename:     publish.yml      <-- filename only, no path
+#     Environment:           (leave blank)
+#     Allowed actions:       enable "npm publish"
+# Every field is case-sensitive, and npm does not validate the entry when you save it -- the
+# first publish is the real test. Two things to know: the configuration EXPIRES if no
+# successful publish happens within 2 days of creating it, and RENAMING THIS FILE breaks
+# publishing until the trusted-publisher entry is updated to the new filename.
+#
+# npm's requirements for trusted publishing, all satisfied below: npm CLI >= 11.5.1,
+# Node >= 22.14.0, and a GitHub-hosted runner (self-hosted runners are rejected).
+#
+# To rehearse without publishing -- recommended before the first real tag, to confirm the
+# npmjs.com entry is right -- use Actions > Publish to npm > Run workflow, which defaults to a
+# dry run. Note that a dry run exercises packing and validation but not the OIDC exchange,
+# which only happens on a real publish.
+
+name: Publish to npm
+
+on:
+  push:
+    tags:
+      # This repository tags bare versions (5.0.22), not v-prefixed ones. The v-prefixed
+      # patterns are accepted too, in case `npm version` is ever used with its default prefix.
+      - "[0-9]+.[0-9]+.[0-9]+"
+      - "[0-9]+.[0-9]+.[0-9]+-*"
+      - "v[0-9]+.[0-9]+.[0-9]+"
+      - "v[0-9]+.[0-9]+.[0-9]+-*"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Dry run: validate and pack, but do not publish"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read # the tag already exists; publishing needs no write access
+  id-token: write # required -- mints the OIDC token npm exchanges for a publish credential
+
+concurrency:
+  group: publish-${{ github.ref }}
+  cancel-in-progress: false # never interrupt an in-flight publish
+
+env:
+  # Trusted publishing needs Node >= 22.14.0; npm 12 additionally needs >= 24.15.0 on the 24 line.
+  NODE_VERSION: "24"
+  # Trusted publishing needs npm >= 11.5.1. The repository's packageManager field pins npm 11.3.0,
+  # which is too old, so install a known-good npm explicitly rather than relying on the bundled one.
+  NPM_VERSION: "12.2.3"
+
+jobs:
+  publish:
+    name: Publish
+    runs-on: ubuntu-latest # must be GitHub-hosted: npm rejects OIDC from self-hosted runners
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          registry-url: "https://registry.npmjs.org" # required: points npm at the registry OIDC is tied to
+          cache: npm
+
+      - name: Install an npm that supports trusted publishing
+        run: |
+          npm install -g "npm@$NPM_VERSION"
+          echo "npm $(npm --version) on node $(node --version)"
+
+      - name: Preflight
+        id: preflight
+        run: |
+          set -euo pipefail
+          name=$(node -p 'require("./package.json").name')
+          version=$(node -p 'require("./package.json").version')
+          echo "Candidate: $name@$version"
+
+          # A tag that disagrees with package.json would name one release while the registry
+          # received another. Fail before the publish rather than after it.
+          if [ "$GITHUB_REF_TYPE" = tag ]; then
+            tag=${GITHUB_REF_NAME#v}
+            if [ "$tag" != "$version" ]; then
+              echo "::error::Tag $GITHUB_REF_NAME does not match package.json version $version. Nothing was published. Correct whichever is wrong, then retag."
+              exit 1
+            fi
+          fi
+
+          # Provenance binds the package to this repository, and npm checks package.json's
+          # repository.url when it does. This is a warning, not an error: npm normalises URL
+          # forms, so npm itself is the authority on whether this one is acceptable.
+          repo_url=$(node -p 'require("./package.json").repository?.url ?? ""')
+          case "$repo_url" in
+            *"github.com/$GITHUB_REPOSITORY"* | *"github.com:$GITHUB_REPOSITORY"*) ;;
+            *) echo "::warning::package.json repository.url ($repo_url) does not clearly point at $GITHUB_REPOSITORY. If this publish fails on provenance, normalise it to git+https://github.com/$GITHUB_REPOSITORY.git" ;;
+          esac
+
+          # The registry refuses to overwrite a published version, so detect that here and end
+          # cleanly instead of failing: re-running an already-successful publish becomes a no-op.
+          if npm view "$name@$version" version >/dev/null 2>&1; then
+            echo "::notice::$name@$version is already on the registry; nothing to publish."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Install dependencies
+        if: steps.preflight.outputs.skip == 'false'
+        run: npm ci
+
+      - name: Smoke-test the entry point
+        if: steps.preflight.outputs.skip == 'false'
+        # Catches a package that installs but cannot be required at all. The full matrix
+        # (18 server/node/FIPS combinations) runs in test.yml, not here.
+        run: node -e 'require("./index.js")' && echo "index.js loaded"
+
+      - name: Show what would be published
+        if: steps.preflight.outputs.skip == 'false'
+        run: npm pack --dry-run
+
+      - name: Publish
+        id: publish
+        if: steps.preflight.outputs.skip == 'false' && inputs.dry_run != true
+        # No --provenance: OIDC publishing attests automatically. No NODE_AUTH_TOKEN: the
+        # credential comes from the id-token permission.
+        run: npm publish
+
+      - name: Summary
+        if: always()
+        env:
+          NAME: ${{ steps.preflight.outputs.name }}
+          VERSION: ${{ steps.preflight.outputs.version }}
+          SKIPPED: ${{ steps.preflight.outputs.skip }}
+          DRY_RUN: ${{ inputs.dry_run }}
+          PUBLISH_OUTCOME: ${{ steps.publish.outcome }}
+        run: |
+          {
+            if [ "${VERSION:-}" = "" ]; then
+              echo "### Failed during preflight"
+              echo "Nothing was published. See the Preflight step for the reason."
+            elif [ "${SKIPPED:-}" = true ]; then
+              echo "### Already published"
+              echo "\`$NAME@$VERSION\` was already on the registry, so this run did nothing."
+            elif [ "${DRY_RUN:-}" = true ]; then
+              echo "### Dry run"
+              echo "\`$NAME@$VERSION\` passed validation and packing. Nothing was published."
+              echo ""
+              echo "A dry run does not exercise the OIDC exchange; only a real publish does."
+            elif [ "${PUBLISH_OUTCOME:-}" = success ]; then
+              echo "### Published"
+              echo "\`$NAME@$VERSION\` -> https://www.npmjs.com/package/$NAME/v/$VERSION"
+              echo ""
+              echo "Published with provenance via trusted publishing."
+            else
+              echo "### Not published"
+              echo "\`$NAME@$VERSION\` was not published (publish step: ${PUBLISH_OUTCOME:-did not run})."
+              echo ""
+              echo "If the publish step reports ENEEDAUTH or a 404, re-check the trusted-publisher"
+              echo "entry on npmjs.com: the workflow filename must be exactly \`publish.yml\`, and the"
+              echo "entry expires if no successful publish happens within 2 days of creating it."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
