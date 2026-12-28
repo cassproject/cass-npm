@@ -44,12 +44,17 @@ module.exports = class EcPpk {
 	 *  Generates an RSA Keypair using web workers.
 	 *
 	 *  @param {function(EcPpk)} callback Method called when the keypair is generated.
+	 *  @return {Promise<EcPpk>} Resolves to the keypair. Rejects, without calling the callback, if it cannot be generated.
 	 *  @method generateKeyAsync
 	 *  @static
 	 */
 	static generateKeyAsync(callback) {
 		return new Promise((resolve, reject) => {
 			forge.pki.rsa.generateKeyPair({ workers: -1 }, function (err, keypair) {
+				if (err != null || keypair == null) {
+					reject(err ?? new Error("Could not generate a key pair."));
+					return;
+				}
 				let ppk = new EcPpk();
 				ppk.ppk = keypair.privateKey;
 				if (callback != null)
