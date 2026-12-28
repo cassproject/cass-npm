@@ -1224,7 +1224,7 @@
           </td>
           <td>
             <div class="method-name ">
-              <a href="#method_generateKeyAsync">generateKeyAsync</a>(callback)
+              <a href="#method_generateKeyAsync">generateKeyAsync</a>(callback): Promise<EcPpk>
             </div>
             <div class="short-description">
               <p>Generates an RSA Keypair using web workers.</p>
@@ -1559,7 +1559,7 @@
 </div>
 <div class="method item">
     <div id="method_generateKey" class="title">
-        <span class="source-link"><a href="../files/src_com_eduworks_ec_crypto_EcPpk.js.html#l61"><code>src&#x2F;com&#x2F;eduworks&#x2F;ec&#x2F;crypto&#x2F;EcPpk.js:61</code></a></span>
+        <span class="source-link"><a href="../files/src_com_eduworks_ec_crypto_EcPpk.js.html#l66"><code>src&#x2F;com&#x2F;eduworks&#x2F;ec&#x2F;crypto&#x2F;EcPpk.js:66</code></a></span>
         <h3 class="">
             public
             static
@@ -1592,7 +1592,7 @@
             public
             static
             
-            generateKeyAsync(callback)
+            generateKeyAsync(callback): Promise<EcPpk>
         </h3>
     </div>
 
@@ -1631,6 +1631,14 @@
         </table>
       </div>
 
+      <div class="return">
+        <h4>Return:</h4>
+        <div>
+          <span class="return-type">Promise<EcPpk></span>
+          <span class="return-description"><p>Resolves to the keypair. Rejects, without calling the callback, if it cannot be generated.</p>
+</span>
+        </div>
+      </div>
 
 
 </div>
@@ -1648,7 +1656,7 @@
     <h2 id="public-methods">Public Methods</h2>
 <div class="method item">
     <div id="method_equals" class="title">
-        <span class="source-link"><a href="../files/src_com_eduworks_ec_crypto_EcPpk.js.html#l74"><code>src&#x2F;com&#x2F;eduworks&#x2F;ec&#x2F;crypto&#x2F;EcPpk.js:74</code></a></span>
+        <span class="source-link"><a href="../files/src_com_eduworks_ec_crypto_EcPpk.js.html#l79"><code>src&#x2F;com&#x2F;eduworks&#x2F;ec&#x2F;crypto&#x2F;EcPpk.js:79</code></a></span>
         <h3 class="">
             public
             
@@ -1764,7 +1772,7 @@ Can also match against a public key if the public portion of the keypair match.<
 </div>
 <div class="method item">
     <div id="method_inArray" class="title">
-        <span class="source-link"><a href="../files/src_com_eduworks_ec_crypto_EcPpk.js.html#l176"><code>src&#x2F;com&#x2F;eduworks&#x2F;ec&#x2F;crypto&#x2F;EcPpk.js:176</code></a></span>
+        <span class="source-link"><a href="../files/src_com_eduworks_ec_crypto_EcPpk.js.html#l181"><code>src&#x2F;com&#x2F;eduworks&#x2F;ec&#x2F;crypto&#x2F;EcPpk.js:181</code></a></span>
         <h3 class="">
             public
             
@@ -1878,7 +1886,7 @@ Can also match against a public key if the public portion of the keypair match.<
 </div>
 <div class="method item">
     <div id="method_toPem" class="title">
-        <span class="source-link"><a href="../files/src_com_eduworks_ec_crypto_EcPpk.js.html#l89"><code>src&#x2F;com&#x2F;eduworks&#x2F;ec&#x2F;crypto&#x2F;EcPpk.js:89</code></a></span>
+        <span class="source-link"><a href="../files/src_com_eduworks_ec_crypto_EcPpk.js.html#l94"><code>src&#x2F;com&#x2F;eduworks&#x2F;ec&#x2F;crypto&#x2F;EcPpk.js:94</code></a></span>
         <h3 class="">
             public
             
@@ -1936,7 +1944,7 @@ Can also match against a public key if the public portion of the keypair match.<
 </div>
 <div class="method item">
     <div id="method_toPk" class="title">
-        <span class="source-link"><a href="../files/src_com_eduworks_ec_crypto_EcPpk.js.html#l164"><code>src&#x2F;com&#x2F;eduworks&#x2F;ec&#x2F;crypto&#x2F;EcPpk.js:164</code></a></span>
+        <span class="source-link"><a href="../files/src_com_eduworks_ec_crypto_EcPpk.js.html#l169"><code>src&#x2F;com&#x2F;eduworks&#x2F;ec&#x2F;crypto&#x2F;EcPpk.js:169</code></a></span>
         <h3 class="">
             public
             
@@ -1992,7 +2000,7 @@ Can also match against a public key if the public portion of the keypair match.<
 </div>
 <div class="method item">
     <div id="method_toPkcs1Pem" class="title">
-        <span class="source-link"><a href="../files/src_com_eduworks_ec_crypto_EcPpk.js.html#l104"><code>src&#x2F;com&#x2F;eduworks&#x2F;ec&#x2F;crypto&#x2F;EcPpk.js:104</code></a></span>
+        <span class="source-link"><a href="../files/src_com_eduworks_ec_crypto_EcPpk.js.html#l109"><code>src&#x2F;com&#x2F;eduworks&#x2F;ec&#x2F;crypto&#x2F;EcPpk.js:109</code></a></span>
         <h3 class="">
             public
             
@@ -2050,7 +2058,7 @@ Can also match against a public key if the public portion of the keypair match.<
 </div>
 <div class="method item">
     <div id="method_toPkcs8Pem" class="title">
-        <span class="source-link"><a href="../files/src_com_eduworks_ec_crypto_EcPpk.js.html#l117"><code>src&#x2F;com&#x2F;eduworks&#x2F;ec&#x2F;crypto&#x2F;EcPpk.js:117</code></a></span>
+        <span class="source-link"><a href="../files/src_com_eduworks_ec_crypto_EcPpk.js.html#l122"><code>src&#x2F;com&#x2F;eduworks&#x2F;ec&#x2F;crypto&#x2F;EcPpk.js:122</code></a></span>
         <h3 class="">
             public
             
