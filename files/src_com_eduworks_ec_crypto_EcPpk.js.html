@@ -1095,7 +1095,7 @@
             
             
             <div class="version-info">
-              Version: 5.0.24
+              Version: 5.0.23
             </div>
             
         </div>
@@ -1152,17 +1152,12 @@ module.exports = class EcPpk {
 	 *  Generates an RSA Keypair using web workers.
 	 *
 	 *  @param {function(EcPpk)} callback Method called when the keypair is generated.
-	 *  @return {Promise&lt;EcPpk&gt;} Resolves to the keypair. Rejects, without calling the callback, if it cannot be generated.
 	 *  @method generateKeyAsync
 	 *  @static
 	 */
 	static generateKeyAsync(callback) {
 		return new Promise((resolve, reject) =&gt; {
 			forge.pki.rsa.generateKeyPair({ workers: -1 }, function (err, keypair) {
-				if (err != null || keypair == null) {
-					reject(err ?? new Error(&quot;Could not generate a key pair.&quot;));
-					return;
-				}
 				let ppk = new EcPpk();
 				ppk.ppk = keypair.privateKey;
 				if (callback != null)

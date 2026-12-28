@@ -2,7 +2,7 @@
     "project": {
         "name": "CaSS Library",
         "description": "CaSS Library API: A library of tools for working with the Competency and Skills System (CaSS).",
-        "version": "5.0.24",
+        "version": "5.0.23",
         "url": "http://devs.cassproject.org/",
         "logo": "http://eduworks.com/img/eduworks-ring-e.png"
     },
@@ -27627,10 +27627,6 @@
                     "type": "Function(EcPpk)"
                 }
             ],
-            "return": {
-                "description": "Resolves to the keypair. Rejects, without calling the callback, if it cannot be generated.",
-                "type": "Promise<EcPpk>"
-            },
             "itemtype": "method",
             "name": "generateKeyAsync",
             "static": 1,
@@ -27639,7 +27635,7 @@
         },
         {
             "file": "src/com/eduworks/ec/crypto/EcPpk.js",
-            "line": 66,
+            "line": 61,
             "description": "Generates an RSA Keypair synchronously. Can take a while.",
             "return": {
                 "description": "Public private keypair.",
@@ -27653,7 +27649,7 @@
         },
         {
             "file": "src/com/eduworks/ec/crypto/EcPpk.js",
-            "line": 79,
+            "line": 74,
             "description": "Returns true iff the PEM forms of the public private keypair match.\nCan also match against a public key if the public portion of the keypair match.",
             "params": [
                 {
@@ -27672,7 +27668,7 @@
         },
         {
             "file": "src/com/eduworks/ec/crypto/EcPpk.js",
-            "line": 94,
+            "line": 89,
             "description": "Encodes the private key into a PEM encoded RSAPrivateKey (PKCS#1) formatted RSA Public Key.\n(In case you were curious.)",
             "return": {
                 "description": "PEM encoded public key without whitespace.",
@@ -27685,7 +27681,7 @@
         },
         {
             "file": "src/com/eduworks/ec/crypto/EcPpk.js",
-            "line": 109,
+            "line": 104,
             "description": "Encodes the private key into a PEM encoded RSAPrivateKey (PKCS#1) formatted RSA Public Key.\n(In case you were curious.)",
             "return": {
                 "description": "PEM encoded public key without whitespace.",
@@ -27698,7 +27694,7 @@
         },
         {
             "file": "src/com/eduworks/ec/crypto/EcPpk.js",
-            "line": 122,
+            "line": 117,
             "description": "Encodes the private key into a PEM encoded PrivateKeyInfo (PKCS#8) formatted RSA Public Key.\n(In case you were curious.)",
             "return": {
                 "description": "PEM encoded public key without whitespace.",
@@ -27711,7 +27707,7 @@
         },
         {
             "file": "src/com/eduworks/ec/crypto/EcPpk.js",
-            "line": 169,
+            "line": 164,
             "description": "Extracts the public key portion from the public private keypair.",
             "return": {
                 "description": "Public Key Helper.",
@@ -27724,7 +27720,7 @@
         },
         {
             "file": "src/com/eduworks/ec/crypto/EcPpk.js",
-            "line": 181,
+            "line": 176,
             "description": "Returns true if this PPK is in an array of PPKs.",
             "params": [
                 {
