@@ -20,9 +20,10 @@ let EcCrypto = require("./EcCrypto.js");
 let EcRsaOaep = require("./EcRsaOaep.js");
 let cassPromisify = require("../promises/helpers.js").cassPromisify;
 let cassReturnAsPromise = require("../promises/helpers.js").cassReturnAsPromise;
+let cassCallAsPromise = require("../promises/helpers.js").cassCallAsPromise;
 /**
  *  Async version of EcRsaOaep that uses browser extensions (window.crypto) to accomplish cryptography much faster.
- *  Falls back to EcRsaOaepAsyncWorker, if window.crypto is not available.
+ *  Falls back to EcRsaOaep, if window.crypto.subtle is not available (for example on a page served over plain HTTP).
  *  @class EcRsaOaepAsync
  */
 module.exports = class EcRsaOaepAsync {
@@ -43,7 +44,7 @@ module.exports = class EcRsaOaepAsync {
 		if (EcCrypto.testMode)
 			console.log("encrypt: " + plainText)
 		if (crypto?.subtle == null) {
-			return EcRsaOaep.encrypt(pk, plainText, success, failure); //NOSONAR -- This is a Fallback method.
+			return cassCallAsPromise(() => EcRsaOaep.encrypt(pk, plainText), success, failure); //NOSONAR -- This is a Fallback method.
 		}
 		EcAesCtrAsync.fipsOn();
 		let keyUsages = ["encrypt"];
@@ -100,7 +101,15 @@ module.exports = class EcRsaOaepAsync {
 			}
 		}
 		if (crypto?.subtle == null) {
-			return EcRsaOaep.decrypt(ppk, cipherText, success, failure);  //NOSONAR -- This is a Fallback method.
+			return cassCallAsPromise(() => {
+				try {
+					return EcRsaOaep.decrypt(ppk, cipherText); //NOSONAR -- This is a Fallback method.
+				} catch (error) {
+					// As below, text that cannot be decrypted gives null.
+					global.auditLogger.report(global.auditLogger.LogCategory.SYSTEM, global.auditLogger.Severity.ERROR, "EcRsaOaepAsyncDecrypt", error);
+					return null;
+				}
+			}, success, failure);
 		}
 		EcAesCtrAsync.fipsOn();
 		let algorithm = {};
@@ -172,11 +181,11 @@ module.exports = class EcRsaOaepAsync {
 	static sign(ppk, text, success, failure) {
 		if (EcCrypto.testMode)
 			console.log("sign (sha1): " + text)
-		if (crypto?.subtle == null || (typeof process !== 'undefined' && process?.env?.FIPS)) {
-			return EcRsaOaep.sign(ppk, text, success, failure); //NOSONAR -- This is a Fallback method.
-		}
 		if (text == null) {
 			return cassReturnAsPromise(null, success, failure);
+		}
+		if (crypto?.subtle == null || (typeof process !== 'undefined' && process?.env?.FIPS)) {
+			return cassCallAsPromise(() => EcRsaOaep.sign(ppk, text), success, failure); //NOSONAR -- This is a Fallback method.
 		}
 		EcAesCtrAsync.fipsOff();// OPENSSL3 signing with this method not allowed. See https://github.com/Lomilar/node-fips-rsassa-pkcs1-15-sha1/tree/main
 		let keyUsages = ["sign"];
@@ -236,7 +245,7 @@ module.exports = class EcRsaOaepAsync {
 		if (EcCrypto.testMode)
 			console.log("sign (sha256): " + text)
 		if (crypto?.subtle == null) {
-			return EcRsaOaep.sign(ppk, text, success, failure); //NOSONAR -- This is a Fallback method.
+			return cassCallAsPromise(() => EcRsaOaep.signSha256(ppk, text), success, failure); //NOSONAR -- This is a Fallback method.
 		}
 		EcAesCtrAsync.fipsOn();
 		let keyUsages = [];
@@ -288,7 +297,7 @@ module.exports = class EcRsaOaepAsync {
 		if (EcCrypto.testMode)
 			console.log("verify (sha1): " + text)
 		if (crypto?.subtle == null) {
-			return EcRsaOaep.verify(pk, text, signature, success, failure); //NOSONAR -- This is a Fallback method.
+			return cassCallAsPromise(() => EcRsaOaep.verify(pk, text, signature), success, failure); //NOSONAR -- This is a Fallback method.
 		}
 		EcAesCtrAsync.fipsOn();
 		let algorithm = {};
@@ -353,7 +362,7 @@ module.exports = class EcRsaOaepAsync {
 		if (EcCrypto.testMode)
 			console.log("verify (sha256): " + text)
 		if (crypto?.subtle == null) {
-			return EcRsaOaep.verify(pk, text, signature, success, failure); //NOSONAR -- This is a Fallback method.
+			return cassCallAsPromise(() => EcRsaOaep.verifySha256(pk, text, signature), success, failure); //NOSONAR -- This is a Fallback method.
 		}
 		EcAesCtrAsync.fipsOn();
 		let algorithm = {};
