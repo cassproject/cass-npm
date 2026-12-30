@@ -15,8 +15,10 @@ if (typeof crypto == 'undefined')
 }
 
 const EcCrypto = require("./EcCrypto.js");
+const EcAesCtr = require("./EcAesCtr.js");
 const cassPromisify = require("../promises/helpers.js").cassPromisify;
 const cassReturnAsPromise = require("../promises/helpers.js").cassReturnAsPromise;
+const cassCallAsPromise = require("../promises/helpers.js").cassCallAsPromise;
 const realCrypto = require('crypto'); // NOSONAR - Bare specifier on purpose: browser bundlers polyfill "crypto", but webpack rejects "node:" URIs.
 let inWorker = false;
 let fipsForced = false;
@@ -80,13 +82,7 @@ module.exports = class EcAesCtrAsync {
 	 */
 	static encrypt(plaintext, secret, iv, success, failure) {
 		if (crypto?.subtle == null) {
-			return EcAesCtr.encrypt(
-				plaintext,
-				secret,
-				iv,
-				success,
-				failure
-			);
+			return cassCallAsPromise(() => EcAesCtr.encrypt(plaintext, secret, iv), success, failure);
 		}
 		this.fipsOn();
 		let keyUsages = [];
@@ -139,13 +135,7 @@ module.exports = class EcAesCtrAsync {
 			}
 		}
 		if (crypto?.subtle == null) {
-			return EcAesCtr.decrypt(
-				ciphertext,
-				secret,
-				iv,
-				success,
-				failure
-			);
+			return cassCallAsPromise(() => EcAesCtr.decrypt(ciphertext, secret, iv), success, failure);
 		}
 		this.fipsOn();
 		let keyUsages = ["encrypt", "decrypt"];

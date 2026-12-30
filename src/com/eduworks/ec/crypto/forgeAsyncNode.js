@@ -77,22 +77,28 @@ function registerPromiseWorker(callback) {
 
 require('../../../../../');
 
+// fromPem gives null for a key it cannot read.
+function validKey(key) {
+  if (key == null) throw new Error("Invalid key.");
+  return key;
+}
+
 registerPromiseWorker(function (e) {
   let data = e;
   try {
     switch (data.cmd) {
       case 'encryptRsaOaep':
-        return EcRsaOaepAsync.encrypt(EcPk.fromPem(data.pk), data.text);
+        return EcRsaOaepAsync.encrypt(validKey(EcPk.fromPem(data.pk)), data.text);
       case 'decryptRsaOaep':
-        return EcRsaOaepAsync.decrypt(EcPpk.fromPem(data.ppk), data.text).then(x=>forge.util.encodeUtf8(x));
+        return EcRsaOaepAsync.decrypt(validKey(EcPpk.fromPem(data.ppk)), data.text).then(x=>forge.util.encodeUtf8(x));
       case 'signRsaOaep':
-        return EcRsaOaepAsync.sign(EcPpk.fromPem(data.ppk), data.text);
+        return EcRsaOaepAsync.sign(validKey(EcPpk.fromPem(data.ppk)), data.text);
       case 'signSha256RsaOaep':
-        return EcRsaOaepAsync.signSha256(EcPpk.fromPem(data.ppk), data.text);
+        return EcRsaOaepAsync.signSha256(validKey(EcPpk.fromPem(data.ppk)), data.text);
       case 'verifyRsaOaep':
-        return EcRsaOaepAsync.verify(EcPk.fromPem(data.pk), data.text, data.signature);
+        return EcRsaOaepAsync.verify(validKey(EcPk.fromPem(data.pk)), data.text, data.signature);
       case 'verifyRsaOaepSha256':
-        return EcRsaOaepAsync.verifySha256(EcPk.fromPem(data.pk), data.text, data.signature);
+        return EcRsaOaepAsync.verifySha256(validKey(EcPk.fromPem(data.pk)), data.text, data.signature);
       case 'encryptAesCtr':
         return EcAesCtrAsync.encrypt(data.text, data.secret, data.iv);
       case 'decryptAesCtr':

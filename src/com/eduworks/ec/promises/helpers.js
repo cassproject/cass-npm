@@ -1,5 +1,9 @@
 
 module.exports = {
+    // Runs a synchronous function and returns its result as a promise, which rejects if the function throws.
+    cassCallAsPromise: function (fn, success, failure) {
+        return module.exports.cassPromisify(new Promise((resolve) => resolve(fn())), success, failure);
+    },
     cassPromisify: function (p, success, failure) {
         if (success !== undefined && success != null && failure !== undefined && failure != null)
             p = p.then(success, failure);
