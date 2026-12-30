@@ -327,10 +327,12 @@ describe('CTDLASNCSVImport', () => {
             ]);
         });
 
-        it('fails on a CSV that ends with a newline (cassproject/cass-npm#542)', async () => {
+        it('imports a CSV that ends with a newline (cassproject/cass-npm#542)', async () => {
             stubNetwork();
-            const { errors } = await importCsv(frameworkCsv() + "\n");
-            assert.deepEqual(errors, ["Row 5: is missing an @id", "Row 5: is missing a @type"]);
+            const { frameworks, competencies, errors } = await importCsv(frameworkCsv() + "\n");
+            assert.isUndefined(errors);
+            assert.lengthOf(frameworks, 1);
+            assert.deepEqual(competencies.map(c => c.id), ["http://fw.test/C1", "http://fw.test/C2"]);
         });
 
         it('applies required-property and registry-url validation rules', async () => {

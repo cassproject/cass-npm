@@ -44,6 +44,7 @@ module.exports = class CSVImport {
 		}
 		Papa.parse(file, {
 			encoding: "UTF-8",
+			skipEmptyLines: "greedy",
 			complete: function(results) {
 				let tabularData = results["data"];
 				success(tabularData);
@@ -141,6 +142,7 @@ module.exports = class CSVImport {
 		let competencies = [];
 		Papa.parse(file, {
 			encoding: "UTF-8",
+			skipEmptyLines: "greedy",
 			complete: function(results) {
 				let tabularData = results["data"];
 				let colNames = tabularData[0];
@@ -365,6 +367,7 @@ module.exports = class CSVImport {
 		}
 		Papa.parse(file, {
 			encoding: "UTF-8",
+			skipEmptyLines: "greedy",
 			complete: function(results) {
 				let tabularData = results["data"];
 				for (let i = 1; i < tabularData.length; i++) {
@@ -529,6 +532,7 @@ module.exports = class CSVImport {
 		CSVImport.importCsvLookup = {};
 		Papa.parse(file, {
 			encoding: "UTF-8",
+			skipEmptyLines: "greedy",
 			complete: function(results) {
 				let tabularData = results["data"];
 				let colNames = tabularData[0];
