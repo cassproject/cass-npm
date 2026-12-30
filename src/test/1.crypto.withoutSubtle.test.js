@@ -1,4 +1,5 @@
 let chai = require("chai");
+let realCrypto = require("crypto");
 require("../../index.js");
 let EcAes = require("../com/eduworks/ec/crypto/EcAes.js");
 let EcAesCtrAsync = require("../com/eduworks/ec/crypto/EcAesCtrAsync.js");
@@ -14,6 +15,8 @@ let assert = chai.assert;
 describe("Cryptography without crypto.subtle", function () {
     this.timeout(30000);
 
+    // With FIPS mode forced on, Node's crypto.subtle refuses to sign with SHA-1, so there is nothing to compare with.
+    const sha1Refused = realCrypto.getFips?.() == 1 && !process.env.FIPS;
     const realSubtle = globalThis.crypto?.subtle;
     const realWorkers = EcRsaOaepAsyncWorker.w;
     const realCaching = EcCrypto.caching;
@@ -55,7 +58,7 @@ describe("Cryptography without crypto.subtle", function () {
 
     for (const text of ["plain text", "é ü 漢字 😀"]) {
         for (const [sign, verify] of [["sign", "verify"], ["signSha256", "verifySha256"]]) {
-            it(`${sign} and ${verify} agree with crypto.subtle: ${text}`, async () => {
+            (sign === "sign" && sha1Refused ? it.skip : it)(`${sign} and ${verify} agree with crypto.subtle: ${text}`, async () => {
                 const promise = EcRsaOaepAsync[sign](ppk, text);
                 assert.instanceOf(promise, Promise);
                 const signature = await promise;
