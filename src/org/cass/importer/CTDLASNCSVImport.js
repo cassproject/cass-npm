@@ -86,6 +86,7 @@ module.exports = class CTDLASNCSVImport {
 		}
 		Papa.parse(file, {
 			encoding: "UTF-8",
+			skipEmptyLines: "greedy",
 			complete: function(results) {
 				let tabularData = results["data"];
 				let colNames = tabularData[0];
@@ -193,6 +194,7 @@ module.exports = class CTDLASNCSVImport {
 		Papa.parse(file, {
 			header: true,
 			encoding: "UTF-8",
+			skipEmptyLines: "greedy",
 			complete: async function(results) {
 				let tabularData = results["data"];
 				let errors = []; // Collect all errors to display at once
@@ -799,6 +801,7 @@ module.exports = class CTDLASNCSVImport {
 		Papa.parse(file, {
 			header: true,
 			encoding: "UTF-8",
+			skipEmptyLines: "greedy",
 			complete: async function(results) {
 				let tabularData = results["data"];
 				let errors = []; // Collect all errors to display at once
