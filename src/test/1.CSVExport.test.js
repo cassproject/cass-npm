@@ -1,5 +1,6 @@
 require('../../index.js');
 const chai = require('chai');
+const sinon = require('sinon');
 
 const assert = chai.assert;
 
@@ -53,5 +54,69 @@ describe('CSVExport.CSVExportProcess', () => {
         p.buildExport([competency({ "@id": "http://x/1", name: "One" }), competency({ "@id": "http://x/2", name: "Two", description: "D" })], false);
         assert.strictEqual(p.csvOutput[0].description, "");
         assert.equal(p.csvOutput[1].description, "D");
+    });
+});
+
+describe('CSVExport.exportFramework', () => {
+    const hadWindow = typeof window !== 'undefined';
+    let files, framework, records, success, failure;
+
+    beforeEach(() => {
+        files = {};
+        framework = Object.assign(new EcFramework(), {name: "Solo"});
+        records = {"http://x/fw": framework};
+        sinon.stub(EcRepository, 'get').callsFake((id, onSuccess, onFailure) =>
+            cassPromisify(Promise.resolve(records[id]), onSuccess, onFailure));
+        success = sinon.spy(() => Object.keys(files));
+        failure = sinon.spy();
+
+        // Capture the actual CSV downloads without opening a browser window.
+        if (!hadWindow) global.window = {document: {createElement() {}}};
+        sinon.stub(window.document, 'createElement').callThrough().withArgs('a').callsFake(() => ({
+            setAttribute(key, value) { this[key] = value; },
+            click() { files[this.download] = decodeURIComponent(this.href.split(',')[1]); },
+            dispatchEvent() { this.click(); }
+        }));
+    });
+
+    afterEach(() => {
+        sinon.restore();
+        if (!hadWindow) delete global.window;
+    });
+
+    async function runExport() {
+        await CSVExport.exportFramework("http://x/fw", success, failure);
+        sinon.assert.notCalled(failure);
+        sinon.assert.calledOnce(success);
+        assert.sameMembers(success.firstCall.returnValue, ["Solo - Competencies.csv", "Solo - Relations.csv"]);
+    }
+
+    it('writes the competencies and a header-only file when relations are missing', async () => {
+        framework.competency = ["http://x/1"];
+        records["http://x/1"] = Object.assign(new EcCompetency(), {name: "One", code: "C1"});
+        await runExport();
+        const rows = Papa.parse(files["Solo - Competencies.csv"], {header: true}).data;
+        assert.deepEqual(rows.map(row => row.name), ["One"]);
+        assert.equal(rows[0].code, "C1");
+        assert.deepEqual(Papa.parse(files["Solo - Relations.csv"]).data,
+            [["@context", "@id", "@type", "relationType", "source", "target"]]);
+    });
+
+    it('exports both headers for missing competencies and an empty relation list', async () => {
+        framework.relation = [];
+        await runExport();
+        assert.deepEqual(Papa.parse(files["Solo - Competencies.csv"]).data,
+            [["@context", "@id", "@type", "description", "name"]]);
+        assert.lengthOf(Papa.parse(files["Solo - Relations.csv"]).data, 1);
+    });
+
+    it('waits for slower competencies before reporting both downloads', async () => {
+        framework.competency = ["http://x/1"];
+        framework.relation = ["http://x/r"];
+        records["http://x/1"] = new Promise(resolve => setTimeout(() => resolve(new EcCompetency()), 0));
+        records["http://x/r"] = Object.assign(new EcAlignment(), {source: "http://x/1", target: "http://x/2", relationType: "narrows"});
+        await runExport();
+        const rows = Papa.parse(files["Solo - Relations.csv"], {header: true}).data;
+        assert.equal(rows[0].relationType, "narrows");
     });
 });

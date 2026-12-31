@@ -17,10 +17,10 @@ global.Papa = require("papaparse");
 module.exports = class CSVExport extends Exporter {
 	static frameworkCompetencies = null;
 	static frameworkRelations = null;
-	static exportObjects(objects, fileName, piped) {
+	static exportObjects(objects, fileName, piped, emptyColumns) {
 		let compExport = new CSVExport.CSVExportProcess();
 		compExport.buildExport(objects, piped);
-		compExport.downloadCSV(fileName);
+		compExport.downloadCSV(fileName, emptyColumns);
 	}
 	static exportCTDLASN(json, name) {
 		console.log('export CTDL');
@@ -74,91 +74,25 @@ module.exports = class CSVExport extends Exporter {
 		CSVExport.frameworkRelations = [];
 		return EcRepository.get(
 			frameworkId,
-			function (data) {
+			async function (data) {
 				if (data.isAny(new EcFramework().getTypes())) {
 					let fw = new EcFramework();
 					fw.copyFrom(data);
-					if (fw.competency == null || fw.competency.length == 0)
-						failure("No Competencies in Framework");
-					for (let competencyUrl of fw.competency) {
-						//Results arrive through the callbacks; the promise is not needed.
-						void EcRepository.get(
-							competencyUrl,
-							function (competency) {
-								CSVExport.frameworkCompetencies.push(
-									competency
-								);
-								if (
-									CSVExport.frameworkCompetencies.length ==
-									fw.competency.length
-								) {
-									let compExport = new CSVExport.CSVExportProcess();
-									compExport.buildExport(
-										CSVExport.frameworkCompetencies,
-										false
-									);
-									compExport.downloadCSV(
-										fw.getName() + " - Competencies.csv"
-									);
-								}
-							},
-							function (s) {
-								CSVExport.frameworkCompetencies.push(null);
-								if (
-									CSVExport.frameworkCompetencies.length ==
-									fw.competency.length
-								) {
-									let compExport = new CSVExport.CSVExportProcess();
-									compExport.buildExport(
-										CSVExport.frameworkCompetencies,
-										false
-									);
-									compExport.downloadCSV(
-										fw.getName() + " - Competencies.csv"
-									);
-								}
-							}, repo, eim);
-					}
-					for (let relationUrl of fw.relation) {
-						void EcRepository.get(
-							relationUrl,
-							function (relation) {
-								CSVExport.frameworkRelations.push(relation);
-								if (
-									CSVExport.frameworkRelations.length ==
-									fw.relation.length
-								) {
-									let compExport = new CSVExport.CSVExportProcess();
-									compExport.buildExport(
-										CSVExport.frameworkRelations,
-										false
-									);
-									compExport.downloadCSV(
-										fw.getName() + " - Relations.csv"
-									);
-									if (success != null && success != undefined)
-										success();
-								}
-							},
-							function (s) {
-								CSVExport.frameworkRelations.push(null);
-								if (
-									CSVExport.frameworkRelations.length ==
-									fw.relation.length
-								) {
-									let compExport = new CSVExport.CSVExportProcess();
-									compExport.buildExport(
-										CSVExport.frameworkRelations,
-										false
-									);
-									compExport.downloadCSV(
-										fw.getName() + " - Relations.csv"
-									);
-									if (success != null && success != undefined)
-										success();
-								}
-							}, repo, eim);
-					}
+					// A failed lookup should still be skipped by buildExport.
+					const load = (urls) => Promise.all((urls || []).map((url) =>
+						EcRepository.get(url, null, null, repo, eim).catch(() => null)
+					));
+					const [competencies, relations] = await Promise.all([
+						load(fw.competency),
+						load(fw.relation)
+					]);
+					CSVExport.frameworkCompetencies = competencies;
+					CSVExport.frameworkRelations = relations;
+					CSVExport.exportObjects(competencies, fw.getName() + " - Competencies.csv", false,
+						["@context", "@id", "@type", "description", "name"]);
+					CSVExport.exportObjects(relations, fw.getName() + " - Relations.csv", false,
+						["@context", "@id", "@type", "relationType", "source", "target"]);
+					if (success != null) success();
 				}
 			},
 			failure, repo, eim
@@ -245,8 +179,9 @@ module.exports = class CSVExport extends Exporter {
 				this.addCSVRow(object, piped);
 			}
 		}
-		downloadCSV(name) {
-			let csv = Papa.unparse(this.csvOutput);
+		downloadCSV(name, emptyColumns) {
+			const options = this.csvOutput.length === 0 && emptyColumns ? {columns: emptyColumns} : {};
+			let csv = Papa.unparse(this.csvOutput, options);
 			let pom = window.document.createElement("a");
 			pom.setAttribute(
 				"href",
